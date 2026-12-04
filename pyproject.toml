@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sixgman"
-version = "0.1.1"
+version = "0.1.2"
 description = "A Python-based toolkit for physical-layer-aware, multi-band planning of hierarchical metro optical networks."
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -320,7 +320,7 @@ class Band:
                     # Process each frequency channel
                     for num_fcut in range(len(num_Ch_mat)):
                         f_cut = f_c_axis[num_fcut]  # Extract the frequency value
-                        phi_cut = 1.5 * np.pi ** 2 * (beta_2 + 2 * beta_3 * (f_cut - fc))  # Compute phase shift
+                        phi_cut = 1.5 * np.pi ** 2 * (beta_2 + 2 * np.pi * beta_3 * (f_cut - fc))  # SCI dispersion term (closed-form ISRS GN model)
                         T_cut = (A - P_tot * Cr * (f_cut - fc)) ** 2  # Compute transmission coefficient
                         T_tilda = -P_tot * Cr * (f_cut - fc) / alpha_norm_bar  # Compute auxiliary parameter
                         G_ASE = (1 + T_tilda) * np.exp(-alpha_norm * length_span) - T_tilda * np.exp(
