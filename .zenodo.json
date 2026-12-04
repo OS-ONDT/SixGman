@@ -3,8 +3,8 @@
   "upload_type": "software",
   "license": "MIT",
   "creators": [
-    {"name": "Rafiei Forooshani, Matin", "affiliation": "Amirkabir University of Technology"},
-    {"name": "Arpanaei, Farhad", "affiliation": "University of Galway"}
+    {"name": "Rafiei Forooshani, Matin", "affiliation": "Amirkabir University of Technology", "orcid": "0009-0002-5196-0119"},
+    {"name": "Arpanaei, Farhad", "affiliation": "University of Galway", "orcid": "0000-0003-1061-0614"}
   ],
   "keywords": ["optical networks", "network planning", "GN model", "multi-band", "Python"]
 }
