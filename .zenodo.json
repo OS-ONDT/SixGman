@@ -1,0 +1,10 @@
+{
+  "title": "SixGman: an open-source Python toolkit for physical-layer-aware, multi-band planning of hierarchical metro optical networks",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {"name": "Rafiei Forooshani, Matin", "affiliation": "Amirkabir University of Technology"},
+    {"name": "Arpanaei, Farhad", "affiliation": "University of Galway"}
+  ],
+  "keywords": ["optical networks", "network planning", "GN model", "multi-band", "Python"]
+}
