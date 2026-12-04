@@ -36,7 +36,7 @@ class OpticalParameters:
     """Third-order dispersion coefficient (s^3/m)""" 
     
     Cr: float = 0.028 / 1e3 / 1e12
-    """Chromatic dispersion coefficient (1/(m·Hz²))"""
+    """Slope of the linear (triangular) Raman gain profile used in the ISRS model (1/(W·m·Hz))"""
 
     # Fiber Parameters
     alpha_db: float = 0.2 
@@ -49,10 +49,10 @@ class OpticalParameters:
     """Nonlinear coefficient (1/(W·m))"""
 
     # Noise figures (converted from dB to linear scale)
-    F_C: float = field(default_factory=lambda: 10 ** 0.45)  # Noise figure for C-band (6 dB)
+    F_C: float = field(default_factory=lambda: 10 ** 0.45)  # Noise figure for C-band (4.5 dB)
     """Noise figure in linear scale for C-band."""
     
-    F_L: float = field(default_factory=lambda: 10 ** 0.5)   # Noise figure for L-band (6 dB)
+    F_L: float = field(default_factory=lambda: 10 ** 0.5)   # Noise figure for L-band (5 dB)
     """Noise figure in linear scale for L-band"""
 
     # Symbol transmission
@@ -288,10 +288,6 @@ class Band:
             mask = np.any(np.all(self.network.all_links[:, None] == HL_links, axis=2), axis=1)
             HL_links_indices = np.where(mask)[0]
 
-            # Initialize capacity and SNR matrices
-            Capacity_throuput_list_all_Chs_per_ML = np.zeros(len(Pch_dBm))
-            snr_mat = np.zeros((len(Pch_dBm), len(num_Ch_mat)))
-            
             Throughput_link_per_power_mat = np.zeros((len(HL_links_indices), len(Pch_dBm)))
             Throughput_link_at_optimumpower_mat = np.zeros((len(HL_links_indices)))
             GSNR_opt_link = np.zeros((len(HL_links_indices), len(num_Ch_mat)))
@@ -303,9 +299,12 @@ class Band:
 
                 length_span = weights_Lspan[HL_links_indices[link_counter_HL]] * 1e3
                 n_s = Nspan_array[HL_links_indices[link_counter_HL]]
+
+                # Capacity and SNR per launch power, reset for every link
+                Capacity_throuput_list_all_Chs_per_ML = np.zeros(len(Pch_dBm))
+                snr_mat = np.zeros((len(Pch_dBm), len(num_Ch_mat)))
             
                 for power_counter in range(len(Pch_dBm)):
-                    flag = 0  # Reset flag for checking conditions
                     Ptx = 10 ** ((Pch_dBm[power_counter] - 30) / 10)
                     p_cut = Ptx  # Initialize power cut
                     p_k = Ptx  # Initialize power level
@@ -361,11 +360,11 @@ class Band:
 
                         # Compute self-channel interference (SCI) for matched frequencies
                         # mainly caused by self-phase modulation (SPM) and intrachannel interactions
+                        # both arcsinh terms are multiplied by the SCI prefactor (closed-form ISRS GN model)
                         eta_SCI[match_f_cut] = (4 / 9) * (gamma / B_ch) ** 2 * ((np.pi * n_s ** (1 + epsilon)) / (
                                 phi_cut * alpha_norm_bar * (2 * alpha_norm + alpha_norm_bar))) * (
-                                                    (T_cut - alpha_norm ** 2) / alpha_norm) * np.arcsinh(
-                            (phi_cut * B_ch ** 2) / (np.pi * alpha_norm)) + (
-                                                    ((A ** 2 - T_cut) / A) * np.arcsinh((phi_cut * B_ch ** 2) / (np.pi * A)))
+                                ((T_cut - alpha_norm ** 2) / alpha_norm) * np.arcsinh((phi_cut * B_ch ** 2) / (np.pi * alpha_norm)) +
+                                ((A ** 2 - T_cut) / A) * np.arcsinh((phi_cut * B_ch ** 2) / (np.pi * A)))
 
                         # eta efficiency factors
                         # Compute cross-channel interference (XCI) for non-matching frequencies (adjacent channels)
@@ -398,27 +397,16 @@ class Band:
                         SNR_CUT[num_fcut] = 10 * np.log10(
                             (p_cut - 0 * P_NLI_span[num_fcut]) / (P_ASE_span + P_NLI_span[num_fcut]))  # SNR Calculation
 
-                        # ASM: Check if [5] 64-QAM or [1] BPSK should be used
-                        if SNR_CUT[num_fcut] < self.opt_params.target_SNR_dB[0]:
-                            flag = 1
-                            print("It is less than target SNR of 64-QAM! ", SNR_CUT[num_fcut])
-                            # break
+                        # No modulation-format constraint is applied at link level: the GSNR of every
+                        # channel is stored, and the modulation format of each lightpath is selected
+                        # later from its end-to-end GSNR (PlanningTool._spectrum_assignment).
+                        if not np.isfinite(SNR_CUT[num_fcut]):
+                            raise ValueError(f"Non-finite SNR on link {HL_links_indices[link_counter_HL]}, channel {num_fcut}")
 
-                        if SNR_CUT[num_fcut] < 0:
-                            flag = 1
-                            print("It is negative! ", SNR_CUT[num_fcut], ": ", length_span, ":", length_span)
-                            # break
-
-                        if np.iscomplex(SNR_CUT[num_fcut]):
-                            raise ValueError("Complex SNR detected")
-                        if flag == 1:
-                            break
-
-                    if flag == 0:
-                        # Compute the total achievable capacity (in Tbps) for the given power level
-                        # (2 * B_ch) to account for both polarizations
-                        Capacity_throuput_list_all_Chs_per_ML[power_counter] = (2 * B_ch) * np.sum(
-                            np.log2(1 + 10 ** (SNR_CUT / 10))) * 1e-12
+                    # Total achievable capacity (in Tbps) for this launch power
+                    # (2 * B_ch) to account for both polarizations
+                    Capacity_throuput_list_all_Chs_per_ML[power_counter] = (2 * B_ch) * np.sum(
+                        np.log2(1 + 10 ** (SNR_CUT / 10))) * 1e-12
 
                     # Store the SNR for all the channels of this power level into the SNR matrix
                     snr_mat[power_counter, :] = SNR_CUT

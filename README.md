@@ -112,21 +112,50 @@ It includes:
 
 
 ## ⚡ Quick Start
-1. Launch basic network planning example:
-   
-   ```bash
-    jupyter notebook examples/MAN157_Singel_Level.ipynb
-   ```
-3. Explore advanced multi-level network analysis:
 
-   ```bash
-    jupyter notebook examples/MAN157_Total_Level_50G.ipynb
-   ```
-## 🧪 Running Tests
-Unit tests are located in the tests/ folder.  
-Run all tests using:
+The `examples/` folder contains one notebook per scenario, topology and traffic growth rate:
+
+```text
+examples/
+├── MAN157/CAGR_0.x/      # 157-node metro network, CAGR 0.2 ... 0.6
+│   ├── MAN157_FullHierarchical_400G.ipynb   # HL4 → HL3 → HL2 → HL1
+│   ├── Man157_HL3bypassed_400G.ipynb        # HL3 optically bypassed
+│   └── *_1000G.ipynb                        # 1 Tb/s BVTs (CAGR 0.4)
+├── TEFNET24/CAGR_0.x/    # 700-node national network, both scenarios
+├── journal_plots.ipynb   # figures of the paper
+└── reproduce_MAN157.py   # complete run from scratch, with timing
+```
+
+Open a notebook from its own folder, for example:
 
 ```bash
+cd examples/MAN157/CAGR_0.4
+jupyter notebook MAN157_FullHierarchical_400G.ipynb
+```
+
+Each notebook writes its results to `results/<topology>_<BVT>_CAGR_<x>/<scenario>/` and reuses
+cached files (candidate paths, link GSNR, traffic) found there.
+
+## 🔁 Reproducing the paper results
+
+To run the MAN157 test cases from scratch, without any cached files, and print the run time
+of each stage:
+
+```bash
+python examples/reproduce_MAN157.py full     # full-hierarchical architecture
+python examples/reproduce_MAN157.py bypass   # HL3-bypassed architecture
+```
+
+Each run takes about 2 minutes on one CPU core and writes its output to
+`results/reproduce_MAN157/<scenario>/`. The post-processing (cost, energy, latency and figures)
+is in the notebooks and in `sixgman.core.post_process.analyse_result`.
+
+## 🧪 Running Tests
+Unit and physical-layer tests are located in the `tests/` folder.
+Run all tests (about 5 s) using:
+
+```bash
+pip install -e ".[test]"
 pytest -v
 ```
 ## 📜 License

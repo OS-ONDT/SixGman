@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sixdman"
-version = "0.1.0"
-description = "A Python-based toolkit for optical network modeling, planning, and analysis."
+name = "sixgman"
+version = "0.1.1"
+description = "A Python-based toolkit for physical-layer-aware, multi-band planning of hierarchical metro optical networks."
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [
@@ -30,20 +30,22 @@ dependencies = [
     "pandas>=1.5",
     "scipy>=1.14",
     "networkx>=3.0",
-    "matplotlib>=3.7",
-    "notebook>=6.5",
-    "jupyterlab>=3.6"
+    "matplotlib>=3.7"
 ]
 
+[project.optional-dependencies]
+notebooks = ["notebook>=6.5", "jupyterlab>=3.6"]
+test = ["pytest>=8.0"]
+
 [project.urls]
-"Homepage" = "https://github.com/OS-ONDT/SixDman.git"
-"Bug Tracker" = "https://github.com/OS-ONDT/SixDman/issues"
-"Documentation" = "https://github.com/OS-ONDT/SixDman#readme"
+"Homepage" = "https://github.com/OS-ONDT/SixGman"
+"Bug Tracker" = "https://github.com/OS-ONDT/SixGman/issues"
+"Documentation" = "https://sixgman.readthedocs.io"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["sixdman*"]
+include = ["sixgman*"]
 exclude = ["tests*"]

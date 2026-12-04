@@ -245,14 +245,14 @@ class PlanningTool:
         
         all_nodes = self.network._calc_all_hierarchical_nodes()
         # Track the path latency of each standalone path (5 microsecond/km)
-        self.path_latency_storage = np.zeros(len(all_nodes), dtype = object)
+        self.path_latency_storage = np.zeros(self.network.adjacency_matrix.shape[0], dtype = object)  # indexed by node ID
         # Track the destination of each standalone path
-        self.destinations_storage = np.zeros(len(all_nodes), dtype = object)
+        self.destinations_storage = np.zeros(self.network.adjacency_matrix.shape[0], dtype = object)  # indexed by node ID
         
         # Track the latency of each secondary colocated path
-        self.path_latency_storage_colocated = np.zeros(len(all_nodes), dtype = object)
+        self.path_latency_storage_colocated = np.zeros(self.network.adjacency_matrix.shape[0], dtype = object)  # indexed by node ID
         # Track the destination of each secondary colocated path
-        self.destinations_storage_colocated = np.zeros(len(all_nodes), dtype = object)
+        self.destinations_storage_colocated = np.zeros(self.network.adjacency_matrix.shape[0], dtype = object)  # indexed by node ID
     
     def generate_initial_traffic_profile(self,
                                         num_nodes: int,
@@ -688,10 +688,13 @@ class PlanningTool:
                         GSNR_connection = GSNR_connection - 1 - self.wss_penalty_degree[self.all_node_degree[nodes_path[link_idx]]]
                         
                         # Check for the GSNR threshold
+                        # densest modulation format whose threshold is met by the lightpath GSNR
                         mod_index = np.searchsorted(-self.optical_parameters.target_SNR_dB, -GSNR_connection, side='left')
                         
-                        if mod_index != 0:
-                            print('GSNR below threshold of 64-QAM')
+                        if mod_index >= len(self.Max_bit_rate_BVT):
+                            raise ValueError(f"Lightpath GSNR {float(np.squeeze(GSNR_connection)):.2f} dB is below the lowest "
+                                             f"modulation-format threshold ({self.optical_parameters.target_SNR_dB[-1]:.2f} dB) "
+                                             f"for path {nodes_path.tolist()}; this path needs regeneration.")
                         
                         BVT_bitrate_storage.append(self.Max_bit_rate_BVT[mod_index])
                         Flag_SA_continue_path = 0 # stop searching for more slots
@@ -775,7 +778,7 @@ class PlanningTool:
                 self.num_added_license_this_year_primary += 4 * (len(BVT_bitrate_storage) - 1) # each Full BVT requires 4 licenses of the corresponding capacity
                 
                 # Find the type of last established BVT
-                last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage[-1])[0] 
+                last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage[-1])[0][0] 
                 
                 # Calculate number of licenses in the last established BVT
                 num_license_last_BVT = np.ceil((pure_traffic_to_assign - np.sum(BVT_bitrate_storage[:-1])) / self.Ref_license_capacity[last_BVT_type_index])
@@ -806,7 +809,7 @@ class PlanningTool:
                 self.num_added_license_this_year_secondary += 4 * (len(BVT_bitrate_storage) - 1) # each Full BVT requires 4 licenses of the corresponding capacity
                 
                 # Find the type of last established BVT
-                last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage[-1])[0]   
+                last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage[-1])[0][0]   
                 
                 # Calculate number of licenses in the last established BVT
                 num_license_last_BVT = np.ceil((pure_traffic_to_assign - np.sum(BVT_bitrate_storage[:-1])) / self.Ref_license_capacity[last_BVT_type_index])
@@ -929,7 +932,7 @@ class PlanningTool:
             self.num_added_license_this_year_primary += 4 * (len(BVT_bitrate_storage) - 1) # each Full BVT requires 4 licenses of the corresponding capacity
             
             # Find the type of last established BVT
-            last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage[-1])[0] 
+            last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage[-1])[0][0] 
             
             # Calculate number of licenses in the last established BVT
             num_license_last_BVT = np.ceil((pure_traffic_to_assign - np.sum(BVT_bitrate_storage[:-1])) / self.Ref_license_capacity[last_BVT_type_index])
@@ -1434,8 +1437,8 @@ class PlanningTool:
                     # calculate the number of not activated licenses of the last established BVT from prevoous year
                     Residual_cap_primary_prev_year = np.round(self.Residual_Throughput_BVT_standalone_HLs_primary[year - 2, node_idx] - self.Residual_Throughput_LC_standalone_HLs_primary[year - 2, node_idx])
                     Residual_cap_secondary_prev_year = np.round(self.Residual_Throughput_BVT_standalone_HLs_secondary[year - 2, node_idx] - self.Residual_Throughput_LC_standalone_HLs_secondary[year - 2, node_idx])
-                    index_primary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_standalone[node_idx]])[0] # type of the last BVT of primary path
-                    index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_secondary[HL_standalone[node_idx]])[0] # type of the last BVT of secondary path
+                    index_primary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_standalone[node_idx]])[0][0] # type of the last BVT of primary path
+                    index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_secondary[HL_standalone[node_idx]])[0][0] # type of the last BVT of secondary path
                     num_res_license_prev_year_primary = int(Residual_cap_primary_prev_year / self.Ref_license_capacity[index_primary])
                     res_license_prev_year_primary_band = self.last_BVT_Band_primary[HL_standalone[node_idx]] # Specify the band in which the last established BVT is assigned (primary)
                     num_res_license_prev_year_secondary = int(Residual_cap_secondary_prev_year / self.Ref_license_capacity[index_secondary])
@@ -1635,7 +1638,7 @@ class PlanningTool:
                             self.num_100G_licence_LBand_annual[year - 1, HL_standalone[node_idx]] += 4 # Consider 4 licenses for full established BVTs
                             
                     # Find type of the last established BVT
-                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_primary[-1])[0] 
+                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_primary[-1])[0][0] 
                     
                     # Calculate number of licenses in the last BVT
                     num_license_last_BVT = np.ceil((HL_pure_throughput_to_assign_primary - np.sum(BVT_bitrate_storage_primary[:-1])) / self.Ref_license_capacity[last_BVT_type_index])
@@ -1676,7 +1679,7 @@ class PlanningTool:
                     else: # If there is a need for more licenses
                         
                         # Find the number of not activated license from the last BVT of this node (previous year)
-                        index_primary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_standalone[node_idx]])[0]
+                        index_primary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_standalone[node_idx]])[0][0]
                         num_res_license_prev_year_primary = np.ceil((HL_needed_traffic - res_cap_LC_prev_year) / self.Ref_license_capacity[index_primary])
                         
                         # Update license count based on the allocated band of the last BVT
@@ -1717,7 +1720,7 @@ class PlanningTool:
                             self.num_100G_licence_LBand_annual[year - 1, HL_standalone[node_idx]] += 4 # Consider 4 licenses for full established BVTs
                             
                     # Find the type of the last established BVT
-                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_secondary[-1])[0] 
+                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_secondary[-1])[0][0] 
                     
                     # Calculate the number of licenses in the last BVT
                     num_license_last_BVT = np.ceil((HL_pure_throughput_to_assign_secondary - np.sum(BVT_bitrate_storage_secondary[:-1])) / self.Ref_license_capacity[last_BVT_type_index])
@@ -1758,7 +1761,7 @@ class PlanningTool:
                     else:
                         
                         # Find the number of not activated license from the last BVT of this node (previous year)
-                        index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_standalone[node_idx]])[0]
+                        index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_standalone[node_idx]])[0][0]
                         num_res_license_prev_year_secondary = np.ceil((HL_needed_traffic - res_cap_LC_prev_year) / self.Ref_license_capacity[index_secondary])
                         
                         # Update license count based on the allocated band of the last BVT
@@ -1905,8 +1908,8 @@ class PlanningTool:
                     # calculate the number of not activated licenses of the last established BVT from prevoous year
                     Residual_cap_primary_prev_year = np.round(self.Residual_Throughput_BVT_colocated_HLs_primary[year - 2, node_idx] - self.Residual_Throughput_LC_colocated_HLs_primary[year - 2, node_idx])
                     Residual_cap_secondary_prev_year = np.round(self.Residual_Throughput_BVT_colocated_HLs_secondary[year - 2, node_idx] - self.Residual_Throughput_LC_colocated_HLs_secondary[year - 2, node_idx])                    
-                    index_primary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_colocated[node_idx]])[0] # type of the last BVT of primary path
-                    index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_secondary[HL_colocated[node_idx]])[0] # type of the last BVT of secondary path
+                    index_primary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_primary[HL_colocated[node_idx]])[0][0] # type of the last BVT of primary path
+                    index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_secondary[HL_colocated[node_idx]])[0][0] # type of the last BVT of secondary path
                     num_res_license_prev_year_primary = int(Residual_cap_primary_prev_year / self.Ref_license_capacity[index_primary])
                     res_license_prev_year_primary_band = self.last_BVT_Band_primary[HL_colocated[node_idx]] # Specify the band in which the last established BVT is assigned (primary)
                     num_res_license_prev_year_secondary = int(Residual_cap_secondary_prev_year / self.Ref_license_capacity[index_secondary])
@@ -1962,7 +1965,7 @@ class PlanningTool:
                             self.num_100G_licence_LBand_annual[year - 1, HL_colocated[node_idx]] += 4 # Consider 4 licenses for full established BVTs
                     
                     # Find type of the last established BVT
-                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_primary[-1])[0] 
+                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_primary[-1])[0][0] 
                     
                     # Calculate number of licenses in the last BVT
                     num_license_last_BVT = np.ceil((HL_pure_throughput_to_assign_primary - np.sum(BVT_bitrate_storage_primary[:-1])) / self.Ref_license_capacity[last_BVT_type_index])
@@ -2149,7 +2152,7 @@ class PlanningTool:
                             self.num_100G_licence_LBand_annual[year - 1, HL_colocated[node_idx]] += 4 # Consider 4 licenses for full established BVTs
                     
                     # Find type of the last established BVT
-                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_secondary[-1])[0] 
+                    last_BVT_type_index = np.where(self.Max_bit_rate_BVT == BVT_bitrate_storage_secondary[-1])[0][0] 
                     
                     # Calculate number of licenses in the last BVT
                     num_license_last_BVT = np.ceil((HL_pure_throughput_to_assign_secondary - np.sum(BVT_bitrate_storage_secondary[:-1])) / self.Ref_license_capacity[last_BVT_type_index])
@@ -2190,7 +2193,7 @@ class PlanningTool:
                     else: # If there is a need for more licenses
                         
                         # Find the number of not activated license from the last BVT of this node (previous year)
-                        index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_secondary[HL_colocated[node_idx]])[0]
+                        index_secondary = np.where(self.Max_bit_rate_BVT == self.last_BVT_type_secondary[HL_colocated[node_idx]])[0][0]
                         num_res_license_prev_year_secondary = np.ceil((HL_needed_traffic - res_cap_LC_prev_year) / self.Ref_license_capacity[index_secondary])
                         
                         # Update license count based on the allocated band of the last BVT

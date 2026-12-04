@@ -1,40 +1,22 @@
+import sys
 from pathlib import Path
 
-# Get the path to the current script (my_example.py)
-current_file = Path(__file__).resolve()
+project_root = Path(__file__).resolve().parent.parent
+sys.path.append(str(project_root / "src"))
 
-# Go to project root (assumes "examples" is directly under root)
-project_root = current_file.parent.parent
-
-# Define path to results directory
-src_dir = project_root / "src"
-src_dir.mkdir(parents=True, exist_ok=True)  # Ensure it exists
-
-import sys
-import os
-# Navigate relative to the current working directory
-sys.path.append(os.path.abspath(src_dir))
-
-import pytest
+import numpy as np
 from sixgman.core.planning import PlanningTool
 from sixgman.core.network import Network
 from sixgman.core.band import Band, OpticalParameters
 
-def c_band_params():
-    """Fixture providing typical C-band parameters."""
-    return OpticalParameters()
 
 def test_planning_initialization():
-    network = Network(topology_name="MAN157")  # adjust args if needed
-
-    bands = [Band(
-        name='C',
-        start_freq = 190.65, # THz
-        end_freq = 196.675, # THz
-        opt_params = c_band_params,
-        network_instance = network,
-        channel_spacing = 0.05 # THz
-    )]     # adjust args if Band needs parameters
-
-    planning = PlanningTool(network, bands)
+    network = Network(topology_name="MAN157")
+    params = OpticalParameters()
+    bands = [Band(name='C', start_freq=190.65, end_freq=196.675, opt_params=params,
+                  network_instance=network, channel_spacing=0.05)]
+    grid = bands[0].calc_spectrum() * 1e12
+    planning = PlanningTool(network_instance=network, bands=bands,
+                            optical_parameters=params, grid_center=grid, period_time=10)
     assert isinstance(planning, PlanningTool)
+    assert planning.period_time == 10
