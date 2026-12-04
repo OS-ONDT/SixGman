@@ -61,3 +61,6 @@ Thumbs.db
 # Backup files
 *~
 *.bak
+
+.venv/
+results/reproduce_MAN157/
