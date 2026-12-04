@@ -1,5 +1,7 @@
 # 🌐 SixGman: Optical Network Planning and Simulation Toolkit
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24825857.svg)](https://doi.org/10.5281/zenodo.24825857)
+
 SixGman is a **Python-based toolkit** for **optical network modeling, planning, and analysis**.  
 It is designed for **researchers, telecom engineers, and students** working in **optical communication networks**.
 
@@ -158,6 +160,26 @@ Run all tests (about 5 s) using:
 pip install -e ".[test]"
 pytest -v
 ```
+## 📑 Citing SixGman
+
+If you use SixGman in your research, please cite the archived software release:
+
+> M. Rafiei Forooshani and F. Arpanaei, *SixGman: an open-source Python toolkit for physical-layer-aware,
+> multi-band planning of hierarchical metro optical networks*, version 0.1.1, Zenodo, 2026.
+> https://doi.org/10.5281/zenodo.24825857
+
+```bibtex
+@software{sixgman_0_1_1,
+  author    = {Rafiei Forooshani, Matin and Arpanaei, Farhad},
+  title     = {{SixGman}: an open-source {Python} toolkit for physical-layer-aware, multi-band planning of hierarchical metro optical networks},
+  version   = {0.1.1},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24825857},
+  url       = {https://doi.org/10.5281/zenodo.24825857}
+}
+```
+
 ## 📜 License
 This project is licensed under the MIT License – see the [LICENSE](LICENSE) file for details.
 
